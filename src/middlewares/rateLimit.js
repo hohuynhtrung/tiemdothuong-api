@@ -1,0 +1,26 @@
+import rateLimit from "express-rate-limit";
+
+const createLimiter = (windowMs, limit, message) =>
+  rateLimit({
+    windowMs,
+    limit,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message },
+  });
+
+export const apiLimiter = createLimiter(
+  15 * 60 * 1000,
+  300,
+  "Quá nhiều yêu cầu, thử lại sau",
+);
+export const authLimiter = createLimiter(
+  15 * 60 * 1000,
+  10,
+  "Thử quá nhiều lần, đợi 15 phút",
+);
+export const aiLimiter = createLimiter(
+  60 * 1000,
+  10,
+  "Bạn hỏi AI hơi nhanh, đợi một chút",
+);
