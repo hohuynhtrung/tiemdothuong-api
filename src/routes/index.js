@@ -5,6 +5,7 @@ import userRoutes from "./user.routes.js";
 import catalogRoutes from "./catalog.routes.js";
 import adminRoutes from "./admin.routes.js";
 import shopRoutes from "./shop.routes.js";
+import accountRoutes from "./account.routes.js";
 
 const router = Router();
 
@@ -16,6 +17,8 @@ router.get("/health", async (req, res) => {
 router.use("/auth", authRoutes);
 router.use("/users", userRoutes);
 router.use("/admin", adminRoutes);
-router.use("/", catalogRoutes);
 router.use("/", shopRoutes);
+router.use("/", accountRoutes);
+router.use("/", catalogRoutes);
+
 export default router;

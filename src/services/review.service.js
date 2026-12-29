@@ -1,0 +1,48 @@
+import { prisma } from "../config/prisma.js";
+import { AppError } from "../utils/AppError.js";
+import { paginate } from "../utils/paginate.js";
+
+export async function create(userId, { orderItemId, rating, comment }) {
+  const item = await prisma.orderItem.findFirst({
+    where: { id: orderItemId, order: { userId, status: "DELIVERED" } },
+  });
+  if (!item)
+    throw new AppError(403, "Bạn chỉ đánh giá được sản phẩm đã mua và đã nhận");
+
+  return prisma.$transaction(async (tx) => {
+    const { productId } = item;
+    // khóa dòng sản phẩm để điểm trung bình không bị tính sai khi nhiều người cùng gửi
+    await tx.product.update({
+      where: { id: productId },
+      data: { updatedAt: new Date() },
+    });
+    const review = await tx.review.create({
+      data: { userId, productId, orderItemId, rating, comment },
+    });
+    const stats = await tx.review.aggregate({
+      where: { productId },
+      _avg: { rating: true },
+      _count: true,
+    });
+    await tx.product.update({
+      where: { id: productId },
+      data: { ratingAvg: stats._avg.rating, ratingCount: stats._count },
+    });
+    return review;
+  });
+}
+
+export async function listByProduct(slug, { page, limit }) {
+  const where = { product: { slug } };
+  const [items, total] = await Promise.all([
+    prisma.review.findMany({
+      where,
+      include: { user: { select: { fullName: true, avatarUrl: true } } },
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+    prisma.review.count({ where }),
+  ]);
+  return paginate(items, total, { page, limit });
+}
