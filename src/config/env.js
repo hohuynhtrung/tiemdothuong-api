@@ -19,6 +19,8 @@ const schema = z.object({
   SEPAY_API_KEY: z.string().optional(),
   SEPAY_BANK: z.string().optional(),
   SEPAY_ACCOUNT: z.string().optional(),
+  GEMINI_API_KEY: z.string().optional(),
+  GEMINI_MODEL: z.string().default("gemini-3.5-flash-lite"),
 });
 
 const parsed = schema.safeParse(process.env);

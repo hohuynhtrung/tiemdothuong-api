@@ -6,6 +6,9 @@ import { uploadImage, uploadImages } from "../middlewares/upload.js";
 import { validate } from "../middlewares/validate.js";
 import * as s from "../validators/catalog.js";
 import opsRoutes from "./adminOps.routes.js";
+import * as ai from "../controllers/ai.controller.js";
+import { aiLimiter } from "../middlewares/rateLimit.js";
+import { descriptionSchema } from "../validators/ai.js";
 
 const router = Router();
 router.use(requireAuth, requireRole("ADMIN"));
@@ -40,5 +43,11 @@ router.post(
 );
 router.delete("/products/:id/images/:imageId", product.removeImage);
 router.use(opsRoutes);
+router.post(
+  "/ai/description",
+  aiLimiter,
+  validate(descriptionSchema),
+  ai.description,
+);
 
 export default router;

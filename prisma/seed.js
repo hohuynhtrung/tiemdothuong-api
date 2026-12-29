@@ -144,6 +144,92 @@ async function main() {
       create: { ...coupon, ...period },
     });
   }
+
+  const extra = [
+    [
+      "ao",
+      "Áo",
+      "Áo polo pique",
+      "ao-polo-pique",
+      "AP",
+      219000,
+      "Vải pique thoáng, cổ dệt, hợp đi làm và đi chơi.",
+    ],
+    [
+      "ao",
+      "Áo",
+      "Áo sơ mi oxford",
+      "ao-so-mi-oxford",
+      "SM",
+      329000,
+      "Vải oxford đứng form, hợp công sở.",
+    ],
+    [
+      "ao",
+      "Áo",
+      "Áo hoodie nỉ",
+      "ao-hoodie-ni",
+      "HD",
+      359000,
+      "Nỉ ấm, có mũ, hợp trời se lạnh.",
+    ],
+    [
+      "quan",
+      "Quần",
+      "Quần jean slim",
+      "quan-jean-slim",
+      "QJ",
+      399000,
+      "Jean co giãn nhẹ, dáng ôm vừa.",
+    ],
+    [
+      "quan",
+      "Quần",
+      "Quần short thể thao",
+      "quan-short-the-thao",
+      "QS",
+      149000,
+      "Nhẹ, nhanh khô, hợp tập luyện và mặc nhà.",
+    ],
+  ];
+  for (const [
+    catSlug,
+    catName,
+    name,
+    slug,
+    code,
+    price,
+    description,
+  ] of extra) {
+    const category = await prisma.category.upsert({
+      where: { slug: catSlug },
+      update: {},
+      create: { slug: catSlug, name: catName },
+    });
+    await prisma.product.upsert({
+      where: { slug },
+      update: {},
+      create: {
+        name,
+        slug,
+        description,
+        categoryId: category.id,
+        brandId: brand.id,
+        minPrice: price,
+        variants: {
+          create: colors.flatMap(([color, c]) =>
+            sizes.map((size) => ({
+              sku: `${code}-${c}-${size}`,
+              color,
+              size,
+              price,
+              stock: 20,
+            })),
+          ),
+        },
+      },
+    });
+  }
 }
 
 main()
