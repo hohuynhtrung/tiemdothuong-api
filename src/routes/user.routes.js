@@ -10,6 +10,7 @@ router.use(requireAuth);
 
 router.get("/me", c.me);
 router.patch("/me", validate(s.profileSchema), c.updateMe);
+router.get("/me/counts", c.counts);
 router.put("/me/avatar", uploadImage.single("avatar"), c.avatar);
 router.put("/me/password", validate(s.changePasswordSchema), c.password);
 router.get("/me/addresses", c.listAddresses);

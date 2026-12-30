@@ -7,6 +7,9 @@ import { sendSession } from "./auth.controller.js";
 const parseId = (req) =>
   z.coerce.number().int().positive().parse(req.params.id);
 
+export const counts = async (req, res) =>
+  res.json(await users.getCounts(req.user.id));
+
 export const me = async (req, res) =>
   res.json(await users.getProfile(req.user.id));
 export const updateMe = async (req, res) =>

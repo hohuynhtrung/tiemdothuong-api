@@ -159,8 +159,14 @@ export async function home() {
 }
 
 // ----- Admin -----
-export async function adminList({ page, limit, q }) {
-  const where = q ? { name: { contains: q, mode: "insensitive" } } : {};
+export async function adminList({ page, limit, q, category, brand }) {
+  const where = {
+    ...(q && { name: { contains: q, mode: "insensitive" } }),
+    ...(category && {
+      category: { OR: [{ slug: category }, { parent: { slug: category } }] },
+    }),
+    ...(brand && { brand: { slug: brand } }),
+  };
   const [items, total] = await Promise.all([
     Product.findMany({
       where,

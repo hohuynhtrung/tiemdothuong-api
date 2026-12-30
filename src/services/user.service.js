@@ -1,8 +1,20 @@
 import { v2 as cloudinary } from "cloudinary";
+import { prisma } from "../config/prisma.js";
 import { env } from "../config/env.js";
 import { User } from "../models/index.js";
 import { AppError } from "../utils/AppError.js";
 import { publicUser } from "./auth.service.js";
+
+export async function getCounts(userId) {
+  const [cart, wishlist, unread] = await Promise.all([
+    prisma.cartItem.aggregate({ where: { userId }, _sum: { quantity: true } }),
+    prisma.wishlistItem.count({
+      where: { userId, product: { isActive: true } },
+    }),
+    prisma.notification.count({ where: { userId, readAt: null } }),
+  ]);
+  return { cart: cart._sum.quantity ?? 0, wishlist, unread };
+}
 
 export const getProfile = async (id) =>
   publicUser(await User.findUniqueOrThrow({ where: { id } }));
