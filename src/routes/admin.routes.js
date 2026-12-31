@@ -33,6 +33,7 @@ router.put("/brands/:id/logo", uploadImage.single("image"), catalog.brandLogo);
 
 router.get("/products", product.adminList);
 router.get("/products/:id", product.adminDetail);
+router.patch("/products/:id/restore", product.restore);
 router.post("/products", validate(s.productSchema), product.create);
 router.put("/products/:id", validate(s.productSchema), product.update);
 router.delete("/products/:id", product.remove);

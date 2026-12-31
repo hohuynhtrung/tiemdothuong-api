@@ -341,3 +341,6 @@ export async function recommend(userId, source) {
   await fill({});
   return result.map(toCard);
 }
+
+export const restore = (id) =>
+  Product.update({ where: { id }, data: { isActive: true } });

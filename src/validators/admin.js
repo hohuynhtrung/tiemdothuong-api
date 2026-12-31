@@ -27,7 +27,7 @@ export const statusSchema = z.object({
 });
 export const noteSchema = z.object({ adminNote: z.string().trim().max(500) });
 export const revenueSchema = z.object({
-  by: z.enum(["day", "month"]).default("day"),
+  range: z.enum(["1d", "7d", "30d", "12m"]).default("30d"),
 });
 
 export const couponSchema = z

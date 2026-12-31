@@ -31,3 +31,6 @@ export async function removeImage(req, res) {
   );
   res.status(204).end();
 }
+
+export const restore = async (req, res) =>
+  res.json(await products.restore(parseId(req.params.id)));

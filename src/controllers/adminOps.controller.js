@@ -19,9 +19,8 @@ const addressId = (req) => parseId(req.params.addressId);
 
 export const summary = json(() => dashboard.summary());
 export const revenue = json((req) =>
-  dashboard.revenue(s.revenueSchema.parse(req.query).by),
+  dashboard.revenue(s.revenueSchema.parse(req.query).range),
 );
-
 export const listOrders = json((req) =>
   orders.list(s.orderListSchema.parse(req.query)),
 );

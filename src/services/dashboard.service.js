@@ -37,20 +37,38 @@ export async function summary() {
   };
 }
 
-export async function revenue(by) {
+export async function revenue(range) {
   const vn = new Date(Date.now() + VN);
   const [y, m, d] = [vn.getUTCFullYear(), vn.getUTCMonth(), vn.getUTCDate()];
-  const isDay = by === "day";
-  const size = isDay ? 30 : 12;
+  const { size, at, format, length } = {
+    "1d": {
+      size: 24,
+      at: (i) => Date.UTC(y, m, d, i),
+      format: 'YYYY-MM-DD"T"HH24',
+      length: 13,
+    },
+    "7d": {
+      size: 7,
+      at: (i) => Date.UTC(y, m, d - 6 + i),
+      format: "YYYY-MM-DD",
+      length: 10,
+    },
+    "30d": {
+      size: 30,
+      at: (i) => Date.UTC(y, m, d - 29 + i),
+      format: "YYYY-MM-DD",
+      length: 10,
+    },
+    "12m": {
+      size: 12,
+      at: (i) => Date.UTC(y, m - 11 + i, 1),
+      format: "YYYY-MM",
+      length: 7,
+    },
+  }[range];
 
-  const starts = Array.from({ length: size }, (_, i) => {
-    const back = size - 1 - i;
-    return new Date(
-      isDay ? Date.UTC(y, m, d - back) : Date.UTC(y, m - back, 1),
-    );
-  });
+  const starts = Array.from({ length: size }, (_, i) => new Date(at(i)));
   const since = new Date(starts[0].getTime() - VN);
-  const format = isDay ? "YYYY-MM-DD" : "YYYY-MM";
 
   const rows = await prisma.$queryRaw`
     SELECT to_char((h."createdAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Ho_Chi_Minh', ${format}) AS period,
@@ -61,7 +79,7 @@ export async function revenue(by) {
 
   const found = new Map(rows.map((r) => [r.period, r]));
   return starts.map((s) => {
-    const period = s.toISOString().slice(0, format.length);
+    const period = s.toISOString().slice(0, length);
     return found.get(period) ?? { period, revenue: 0, orders: 0 };
   });
 }
