@@ -269,3 +269,75 @@ export async function removeImage(productId, imageId) {
   await ProductImage.delete({ where: { id: imageId } });
   if (image.publicId) await destroyImage(image.publicId);
 }
+
+export async function recommend(userId, source) {
+  const [cart, wishlist] = await Promise.all([
+    prisma.cartItem.findMany({
+      where: { userId },
+      select: { variant: { select: { productId: true } } },
+    }),
+    prisma.wishlistItem.findMany({
+      where: { userId },
+      select: { productId: true },
+    }),
+  ]);
+  const cartIds = cart.map((i) => i.variant.productId);
+  const likedIds = wishlist.map((i) => i.productId);
+  const seeds = source === "cart" ? cartIds : likedIds;
+  const exclude = new Set([...cartIds, ...likedIds]);
+  const result = [];
+
+  async function fill(where, orderBy = { soldCount: "desc" }) {
+    if (result.length >= 8) return;
+    const found = await Product.findMany({
+      where: {
+        AND: [
+          {
+            isActive: true,
+            variants: { some: { isActive: true, stock: { gt: 0 } } },
+          },
+          { id: { notIn: [...exclude] } },
+          where,
+        ],
+      },
+      include: cardInclude(),
+      orderBy,
+      take: 8 - result.length,
+    });
+    for (const p of found) {
+      exclude.add(p.id);
+      result.push(p);
+    }
+  }
+
+  if (seeds.length) {
+    // collaborative filtering đơn giản: sản phẩm hay được mua cùng
+    const together = await prisma.orderItem.groupBy({
+      by: ["productId"],
+      where: {
+        productId: { notIn: [...exclude] },
+        order: {
+          status: { not: "CANCELLED" },
+          items: { some: { productId: { in: seeds } } },
+        },
+      },
+      _sum: { quantity: true },
+      orderBy: { _sum: { quantity: "desc" } },
+      take: 8,
+    });
+    await fill({ id: { in: together.map((t) => t.productId) } });
+
+    const seedProducts = await Product.findMany({
+      where: { id: { in: seeds } },
+      select: { categoryId: true },
+    });
+    const categoryIds = [...new Set(seedProducts.map((p) => p.categoryId))];
+    await fill({
+      categoryId:
+        source === "cart" ? { notIn: categoryIds } : { in: categoryIds },
+    });
+  }
+
+  await fill({});
+  return result.map(toCard);
+}

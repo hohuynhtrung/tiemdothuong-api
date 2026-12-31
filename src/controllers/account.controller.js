@@ -3,6 +3,7 @@ import * as reviews from "../services/review.service.js";
 import * as wishlist from "../services/wishlist.service.js";
 import * as notifications from "../services/notification.service.js";
 import * as s from "../validators/account.js";
+import * as products from "../services/product.service.js";
 import { parseId } from "../utils/parseId.js";
 
 export const listOrders = async (req, res) =>
@@ -42,3 +43,8 @@ export async function readAllNotifications(req, res) {
   await notifications.markRead(req.user.id);
   res.status(204).end();
 }
+
+export const recommendations = async (req, res) => {
+  const source = req.query.source === "cart" ? "cart" : "wishlist";
+  res.json(await products.recommend(req.user.id, source));
+};

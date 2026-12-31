@@ -31,4 +31,6 @@ router.get("/notifications", requireAuth, c.listNotifications);
 router.patch("/notifications/read-all", requireAuth, c.readAllNotifications);
 router.patch("/notifications/:id/read", requireAuth, c.readNotification);
 
+router.get("/recommendations", requireAuth, c.recommendations);
+
 export default router;
