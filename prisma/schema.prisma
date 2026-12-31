@@ -68,6 +68,7 @@ model User {
     orders        Order[]
     reviews       Review[]
     couponUsages  CouponUsage[]
+    chatMessages  ChatMessage[]
 }
 
 model AuthToken {
@@ -344,9 +345,22 @@ model Review {
     rating      Int
     comment     String?
     createdAt   DateTime  @default(now())
+    isHidden    Boolean   @default(false)
     user        User      @relation(fields: [userId], references: [id])
     product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
     orderItem   OrderItem @relation(fields: [orderItemId], references: [id])
 
     @@index([productId])
+}
+
+model ChatMessage {
+    id         Int       @id @default(autoincrement())
+    customerId Int
+    fromAdmin  Boolean   @default(false)
+    body       String
+    readAt     DateTime?
+    createdAt  DateTime  @default(now())
+    customer   User      @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+    @@index([customerId, id])
 }

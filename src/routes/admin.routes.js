@@ -9,6 +9,7 @@ import opsRoutes from "./adminOps.routes.js";
 import * as ai from "../controllers/ai.controller.js";
 import { aiLimiter } from "../middlewares/rateLimit.js";
 import { descriptionSchema } from "../validators/ai.js";
+import extraRoutes from "./adminExtra.routes.js";
 
 const router = Router();
 router.use(requireAuth, requireRole("ADMIN"));
@@ -50,5 +51,6 @@ router.post(
   validate(descriptionSchema),
   ai.description,
 );
+router.use(extraRoutes);
 
 export default router;

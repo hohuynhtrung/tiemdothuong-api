@@ -20,20 +20,20 @@ export async function create(userId, { orderItemId, rating, comment }) {
       data: { userId, productId, orderItemId, rating, comment },
     });
     const stats = await tx.review.aggregate({
-      where: { productId },
+      where: { productId, isHidden: false },
       _avg: { rating: true },
       _count: true,
     });
     await tx.product.update({
       where: { id: productId },
-      data: { ratingAvg: stats._avg.rating, ratingCount: stats._count },
+      data: { ratingAvg: stats._avg.rating ?? 0, ratingCount: stats._count },
     });
     return review;
   });
 }
 
 export async function listByProduct(slug, { page, limit }) {
-  const where = { product: { slug } };
+  const where = { isHidden: false, product: { slug } };
   const [items, total] = await Promise.all([
     prisma.review.findMany({
       where,

@@ -11,9 +11,10 @@ const createLimiter = (windowMs, limit, message) =>
 
 export const apiLimiter = createLimiter(
   15 * 60 * 1000,
-  300,
+  1000,
   "Quá nhiều yêu cầu, thử lại sau",
 );
+
 export const authLimiter = createLimiter(
   15 * 60 * 1000,
   10,
