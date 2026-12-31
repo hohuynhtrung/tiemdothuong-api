@@ -24,3 +24,9 @@ export const aiLimiter = createLimiter(
   10,
   "Bạn hỏi AI hơi nhanh, đợi một chút",
 );
+
+export const contactLimiter = createLimiter(
+  60 * 60 * 1000,
+  5,
+  "Bạn gửi quá nhiều, thử lại sau 1 giờ",
+);

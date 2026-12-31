@@ -21,6 +21,7 @@ const schema = z.object({
   SEPAY_ACCOUNT: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_MODEL: z.string().default("gemini-3.5-flash-lite"),
+  CONTACT_EMAIL: z.string().email().default("tiemdothuong@gmail.com"),
 });
 
 const parsed = schema.safeParse(process.env);

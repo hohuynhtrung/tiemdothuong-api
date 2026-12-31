@@ -1,6 +1,6 @@
 import { env } from "../config/env.js";
 
-export async function sendMail({ to, subject, html }) {
+export async function sendMail({ to, subject, html, replyTo }) {
   if (!env.BREVO_API_KEY) {
     if (env.NODE_ENV === "production") throw new Error("Thiếu BREVO_API_KEY");
     console.log(`\n[MAIL] ${to} | ${subject}\n${html}\n`);
@@ -17,6 +17,7 @@ export async function sendMail({ to, subject, html }) {
       to: [{ email: to }],
       subject,
       htmlContent: html,
+      ...(replyTo && { replyTo }),
     }),
   });
   if (!res.ok) throw new Error(`Brevo ${res.status}: ${await res.text()}`);
