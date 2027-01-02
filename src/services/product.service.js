@@ -168,16 +168,30 @@ export async function adminList({ page, limit, q, category, brand }) {
     ...(brand && { brand: { slug: brand } }),
   };
   const [items, total] = await Promise.all([
-    Product.findMany({
+    prisma.product.findMany({
       where,
-      include: { brand: true, category: true, images: true, variants: true },
+      include: {
+        brand: true,
+        category: true,
+        images: true,
+        variants: true,
+        flashSales: { where: { flashSale: activeSale() } },
+      },
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * limit,
       take: limit,
     }),
-    Product.count({ where }),
+    prisma.product.count({ where }),
   ]);
-  return paginate(items, total, page, limit);
+  return paginate(
+    items.map(({ flashSales, ...p }) => ({
+      ...p,
+      salePrice: salePriceOf(flashSales),
+    })),
+    total,
+    page,
+    limit,
+  );
 }
 
 export const adminDetail = (id) =>

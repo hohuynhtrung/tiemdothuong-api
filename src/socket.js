@@ -4,6 +4,13 @@ import { env } from "./config/env.js";
 import { send } from "./services/chat.service.js";
 import { messageSchema } from "./validators/extra.js";
 
+let ioRef;
+
+export function pushToUsers(ids, body) {
+  if (ids.length)
+    ioRef?.to(ids.map((id) => `user:${id}`)).emit("notification:new", { body });
+}
+
 export function initSocket(server) {
   const io = new Server(server, {
     cors: { origin: [env.CLIENT_URL, env.ADMIN_URL] },
@@ -57,6 +64,6 @@ export function initSocket(server) {
       }
     });
   });
-
+  ioRef = io;
   return io;
 }

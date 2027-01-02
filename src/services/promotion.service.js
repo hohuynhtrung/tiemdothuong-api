@@ -1,4 +1,5 @@
 import { prisma } from "../config/prisma.js";
+import { pushToUsers } from "../socket.js";
 import { AppError } from "../utils/AppError.js";
 import { paginate } from "../utils/paginate.js";
 
@@ -21,14 +22,37 @@ export async function listCoupons({ page, limit, q }) {
   return paginate(items, total, { page, limit });
 }
 
+async function notifyCoupon(coupon, users) {
+  const value =
+    coupon.type === "PERCENT"
+      ? `${coupon.value}%`
+      : `${coupon.value.toLocaleString("vi-VN")} VNĐ`;
+  const expires = coupon.expiresAt.toLocaleDateString("vi-VN", {
+    timeZone: "Asia/Ho_Chi_Minh",
+  });
+  const body = `Mã ${coupon.code} giảm ${value}, hạn đến ${expires}`;
+  await prisma.notification.createMany({
+    data: users.map((u) => ({
+      userId: u.id,
+      title: "Bạn có mã giảm giá mới",
+      body,
+      link: "/products",
+    })),
+  });
+  pushToUsers(
+    users.map((u) => u.id),
+    body,
+  );
+}
+
 async function saveCoupon(id, { userIds, ...data }) {
-  const users = data.isPrivate
+  const selected = data.isPrivate
     ? await prisma.user.findMany({
         where: { id: { in: userIds }, role: "USER" },
         select: { id: true },
       })
     : [];
-  if (data.isPrivate && !users.length)
+  if (data.isPrivate && !selected.length)
     throw new AppError(422, "Chọn ít nhất một khách hàng");
 
   const old = id
@@ -40,30 +64,38 @@ async function saveCoupon(id, { userIds, ...data }) {
   const coupon = id
     ? await prisma.coupon.update({
         where: { id },
-        data: { ...data, allowedUsers: { set: users } },
+        data: { ...data, allowedUsers: { set: selected } },
       })
     : await prisma.coupon.create({
-        data: { ...data, allowedUsers: { connect: users } },
+        data: { ...data, allowedUsers: { connect: selected } },
       });
 
-  // báo cho những khách vừa được cấp mã
-  const known = new Set(old?.allowedUsers.map((u) => u.id));
-  const added = users.filter((u) => !known.has(u.id));
-  if (data.isActive && added.length) {
-    await prisma.notification.createMany({
-      data: added.map((u) => ({
-        userId: u.id,
-        title: "Bạn được tặng mã giảm giá",
-        body: `Nhập mã ${coupon.code} khi thanh toán`,
-        link: "/products",
-      })),
-    });
+  if (coupon.isActive) {
+    let targets = [];
+    if (coupon.isPrivate) {
+      // chỉ báo cho khách vừa được thêm
+      const known = new Set(old?.allowedUsers.map((u) => u.id));
+      targets = selected.filter((u) => !known.has(u.id));
+    } else if (!old) {
+      targets = await prisma.user.findMany({
+        where: { role: "USER", emailVerifiedAt: { not: null } },
+        select: { id: true },
+      });
+    }
+    if (targets.length) await notifyCoupon(coupon, targets);
   }
   return coupon;
 }
 
 export const createCoupon = (data) => saveCoupon(null, data);
 export const updateCoupon = (id, data) => saveCoupon(id, data);
+
+export async function deleteCoupon(id) {
+  const used = await prisma.order.count({ where: { couponId: id } });
+  if (used)
+    await prisma.coupon.update({ where: { id }, data: { isActive: false } });
+  else await prisma.coupon.delete({ where: { id } });
+}
 
 export async function couponDetail(id) {
   const { allowedUsers, usages, ...coupon } =
@@ -84,30 +116,16 @@ export async function couponDetail(id) {
   return { ...coupon, customers: [...rows.values()] };
 }
 
-// mã đã gắn với đơn hàng thì chỉ tắt, không xóa
-export async function deleteCoupon(id) {
-  const used = await prisma.order.count({ where: { couponId: id } });
-  if (used)
-    await prisma.coupon.update({ where: { id }, data: { isActive: false } });
-  else await prisma.coupon.delete({ where: { id } });
-}
-
 export const listFlashSales = () =>
   prisma.flashSale.findMany({
     include: {
       items: {
         include: {
-          include: {
-            items: {
-              include: {
-                product: {
-                  select: {
-                    name: true,
-                    minPrice: true,
-                    images: { orderBy: { position: "asc" }, take: 1 },
-                  },
-                },
-              },
+          product: {
+            select: {
+              name: true,
+              minPrice: true,
+              images: { orderBy: { position: "asc" }, take: 1 },
             },
           },
         },
@@ -126,7 +144,7 @@ async function checkPrices(tx, items) {
     if (item.salePrice >= product.minPrice) {
       throw new AppError(
         422,
-        `Giá sale của "${product.name}" phải thấp hơn ${product.minPrice}đ`,
+        `Giá sale của "${product.name}" phải thấp hơn ${product.minPrice} VNĐ`,
       );
     }
   }

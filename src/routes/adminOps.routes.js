@@ -35,6 +35,8 @@ router.get("/coupons", c.listCoupons);
 router.post("/coupons", validate(s.couponSchema), c.createCoupon);
 router.put("/coupons/:id", validate(s.couponSchema), c.updateCoupon);
 router.delete("/coupons/:id", c.deleteCoupon);
+router.get("/badges", c.badges);
+router.get("/products/:id/insight", c.productInsight);
 
 router.get("/flash-sales", c.listFlashSales);
 router.post("/flash-sales", validate(s.flashSaleSchema), c.createFlashSale);
