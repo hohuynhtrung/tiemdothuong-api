@@ -48,6 +48,7 @@ export const couponSchema = z
     isActive: z.boolean().default(true),
     isPrivate: z.boolean().default(false),
     userIds: z.array(id).max(500).default([]),
+    newUserOnly: z.boolean().default(false),
   })
   .refine((c) => c.type !== "PERCENT" || c.value <= 100, {
     message: "Tối đa 100%",

@@ -2,6 +2,7 @@ import { prisma } from "../config/prisma.js";
 import { pushToUsers } from "../socket.js";
 import { AppError } from "../utils/AppError.js";
 import { paginate } from "../utils/paginate.js";
+import { WELCOME_MS, sendWelcome } from "./welcome.service.js";
 
 const person = {
   select: { id: true, fullName: true, email: true, phone: true },
@@ -46,6 +47,10 @@ async function notifyCoupon(coupon, users) {
 }
 
 async function saveCoupon(id, { userIds, ...data }) {
+  if (data.newUserOnly) {
+    data.isPrivate = false;
+    data.perUserLimit = 1;
+  }
   const selected = data.isPrivate
     ? await prisma.user.findMany({
         where: { id: { in: userIds }, role: "USER" },
@@ -70,10 +75,21 @@ async function saveCoupon(id, { userIds, ...data }) {
         data: { ...data, allowedUsers: { connect: selected } },
       });
 
-  if (coupon.isActive) {
+  if (coupon.isActive && coupon.newUserOnly) {
+    // báo cho tài khoản vừa tạo trong 24 giờ qua
+    if (!old && coupon.startsAt <= new Date()) {
+      const recent = await prisma.user.findMany({
+        where: {
+          role: "USER",
+          createdAt: { gt: new Date(Date.now() - WELCOME_MS) },
+        },
+        select: { id: true, createdAt: true },
+      });
+      await sendWelcome(coupon, recent);
+    }
+  } else if (coupon.isActive) {
     let targets = [];
     if (coupon.isPrivate) {
-      // chỉ báo cho khách vừa được thêm
       const known = new Set(old?.allowedUsers.map((u) => u.id));
       targets = selected.filter((u) => !known.has(u.id));
     } else if (!old) {

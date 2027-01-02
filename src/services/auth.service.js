@@ -11,6 +11,7 @@ import {
   signAccess,
   signRefresh,
 } from "../utils/token.js";
+import { welcomeNewUser } from "./welcome.service.js";
 
 const googleClient = new OAuth2Client();
 
@@ -75,6 +76,7 @@ export async function register({ email, password, fullName }) {
   const user = await User.create({
     data: { email, fullName, passwordHash: await bcrypt.hash(password, 12) },
   });
+  await welcomeNewUser(user);
   await sendTokenMail(user, "VERIFY_EMAIL");
 }
 

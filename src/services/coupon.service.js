@@ -1,4 +1,5 @@
 import { AppError } from "../utils/AppError.js";
+import { WELCOME_MS } from "./welcome.service.js";
 
 export async function evaluate(db, code, userId, subtotal) {
   const coupon = await db.coupon.findUnique({ where: { code } });
@@ -36,6 +37,18 @@ export async function evaluate(db, code, userId, subtotal) {
     });
     if (!allowed)
       throw new AppError(400, "Mã này không áp dụng cho tài khoản của bạn");
+  }
+  if (coupon.newUserOnly) {
+    const user = await db.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { createdAt: true },
+    });
+    if (Date.now() - user.createdAt.getTime() > WELCOME_MS) {
+      throw new AppError(
+        400,
+        "Mã chỉ dùng trong 24 giờ đầu sau khi tạo tài khoản",
+      );
+    }
   }
   return { coupon, discount: Math.min(discount, subtotal) };
 }

@@ -257,6 +257,7 @@ model Coupon {
     expiresAt    DateTime
     isActive     Boolean       @default(true)
     isPrivate    Boolean       @default(false)
+    newUserOnly  Boolean       @default(false)
     allowedUsers User[]        @relation("CouponAllowed")
     orders       Order[]
     usages       CouponUsage[]
