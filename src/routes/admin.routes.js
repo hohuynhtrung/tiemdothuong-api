@@ -1,12 +1,13 @@
 import { Router } from "express";
 import * as catalog from "../controllers/catalog.controller.js";
 import * as product from "../controllers/product.controller.js";
+import * as ai from "../controllers/ai.controller.js";
+import * as c from "../controllers/adminOps.controller.js";
 import { requireAuth, requireRole } from "../middlewares/auth.js";
 import { uploadImage, uploadImages } from "../middlewares/upload.js";
 import { validate } from "../middlewares/validate.js";
 import * as s from "../validators/catalog.js";
 import opsRoutes from "./adminOps.routes.js";
-import * as ai from "../controllers/ai.controller.js";
 import { aiLimiter } from "../middlewares/rateLimit.js";
 import { descriptionSchema } from "../validators/ai.js";
 import extraRoutes from "./adminExtra.routes.js";
@@ -45,12 +46,16 @@ router.post(
 );
 router.delete("/products/:id/images/:imageId", product.removeImage);
 router.use(opsRoutes);
+
 router.post(
   "/ai/description",
   aiLimiter,
   validate(descriptionSchema),
   ai.description,
 );
+
+router.get("/coupons/:id", c.couponDetail);
+
 router.use(extraRoutes);
 
 export default router;

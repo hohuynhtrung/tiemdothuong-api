@@ -9,6 +9,7 @@ const select = {
   avatarUrl: true,
   emailVerifiedAt: true,
   createdAt: true,
+  lastLoginAt: true,
 };
 
 export async function list({ page, limit, q }) {

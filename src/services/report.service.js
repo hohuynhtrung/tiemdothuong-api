@@ -37,7 +37,7 @@ export async function listReviews({ page, limit, q, rating, hidden }) {
     prisma.review.findMany({
       where,
       include: {
-        user: { select: { fullName: true } },
+        user: { select: { fullName: true, email: true } },
         product: { select: { name: true } },
       },
       orderBy: { id: "desc" },

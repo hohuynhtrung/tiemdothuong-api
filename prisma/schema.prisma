@@ -58,17 +58,20 @@ model User {
     emailVerifiedAt DateTime?
     createdAt       DateTime  @default(now())
     updatedAt       DateTime  @updatedAt
+    lastLoginAt     DateTime?
 
-    authTokens    AuthToken[]
-    refreshTokens RefreshToken[]
-    addresses     Address[]
-    cartItems     CartItem[]
-    wishlist      WishlistItem[]
-    notifications Notification[]
-    orders        Order[]
-    reviews       Review[]
-    couponUsages  CouponUsage[]
-    chatMessages  ChatMessage[]
+    privateCoupons Coupon[]       @relation("CouponAllowed")
+    authTokens     AuthToken[]
+    refreshTokens  RefreshToken[]
+    addresses      Address[]
+    cartItems      CartItem[]
+    wishlist       WishlistItem[]
+    notifications  Notification[]
+    orders         Order[]
+    reviews        Review[]
+    couponUsages   CouponUsage[]
+    chatMessages   ChatMessage[]
+    coupons        Coupon[]
 }
 
 model AuthToken {
@@ -241,6 +244,7 @@ model Notification {
 
 model Coupon {
     id           Int           @id @default(autoincrement())
+    userId       Int?
     code         String        @unique
     type         CouponType
     value        Int
@@ -252,8 +256,11 @@ model Coupon {
     startsAt     DateTime
     expiresAt    DateTime
     isActive     Boolean       @default(true)
+    isPrivate    Boolean       @default(false)
+    allowedUsers User[]        @relation("CouponAllowed")
     orders       Order[]
     usages       CouponUsage[]
+    user         User?         @relation(fields: [userId], references: [id])
 }
 
 model CouponUsage {

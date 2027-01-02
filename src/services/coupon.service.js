@@ -30,5 +30,12 @@ export async function evaluate(db, code, userId, subtotal) {
       ? Math.floor((subtotal * coupon.value) / 100)
       : coupon.value;
   if (coupon.maxDiscount) discount = Math.min(discount, coupon.maxDiscount);
+  if (coupon.isPrivate) {
+    const allowed = await db.coupon.count({
+      where: { id: coupon.id, allowedUsers: { some: { id: userId } } },
+    });
+    if (!allowed)
+      throw new AppError(400, "Mã này không áp dụng cho tài khoản của bạn");
+  }
   return { coupon, discount: Math.min(discount, subtotal) };
 }

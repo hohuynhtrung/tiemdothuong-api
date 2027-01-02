@@ -20,6 +20,10 @@ export const publicUser = ({ passwordHash, googleId, ...user }) => ({
 });
 
 export async function createSession(user) {
+  await User.update({
+    where: { id: user.id },
+    data: { lastLoginAt: new Date() },
+  });
   const refreshToken = signRefresh(user);
   await RefreshToken.create({
     data: {

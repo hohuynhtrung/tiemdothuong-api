@@ -69,3 +69,4 @@ export const updateFlashSale = json((req) =>
   promo.updateFlashSale(id(req), req.body),
 );
 export const deleteFlashSale = empty((req) => promo.deleteFlashSale(id(req)));
+export const couponDetail = json((req) => promo.couponDetail(id(req)));

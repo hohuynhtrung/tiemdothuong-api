@@ -48,7 +48,19 @@ export async function conversations() {
     prisma.chatMessage.findMany({
       where: { id: { in: latest.map((l) => l._max.id) } },
       include: {
-        customer: { select: { id: true, fullName: true, email: true } },
+        customer: {
+          select: {
+            id: true,
+            fullName: true,
+            email: true,
+            phone: true,
+            addresses: {
+              orderBy: { isDefault: "desc" },
+              take: 1,
+              select: { phone: true },
+            },
+          },
+        },
       },
       orderBy: { id: "desc" },
     }),
