@@ -46,3 +46,20 @@ export async function listByProduct(slug, { page, limit }) {
   ]);
   return paginate(items, total, { page, limit });
 }
+
+export async function reviewable(userId, slug) {
+  const product = await prisma.product.findUnique({
+    where: { slug },
+    select: { id: true },
+  });
+  if (!product) throw new AppError(404, "Không tìm thấy sản phẩm");
+  const item = await prisma.orderItem.findFirst({
+    where: {
+      productId: product.id,
+      review: { is: null },
+      order: { userId, status: "DELIVERED" },
+    },
+    select: { id: true },
+  });
+  return { orderItemId: item?.id ?? null };
+}

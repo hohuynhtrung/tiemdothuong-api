@@ -48,3 +48,6 @@ export const recommendations = async (req, res) => {
   const source = req.query.source === "cart" ? "cart" : "wishlist";
   res.json(await products.recommend(req.user.id, source));
 };
+
+export const reviewable = async (req, res) =>
+  res.json(await reviews.reviewable(req.user.id, req.params.slug));

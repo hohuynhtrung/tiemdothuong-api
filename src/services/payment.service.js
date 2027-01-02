@@ -10,17 +10,22 @@ export async function getPayment(userId, code) {
 
   const payable =
     order.status === "PENDING" && order.paymentStatus === "UNPAID";
+  const prefix = env.SEPAY_BANK?.toLowerCase() === "vietinbank" ? "SEVQR " : "";
+  const description = `${prefix}${order.code}`;
   const params = new URLSearchParams({
     acc: env.SEPAY_ACCOUNT ?? "",
     bank: env.SEPAY_BANK ?? "",
     amount: String(order.total),
-    des: order.code,
+    des: description,
   });
   return {
     code: order.code,
     total: order.total,
     status: order.status,
     paymentStatus: order.paymentStatus,
+    bank: env.SEPAY_BANK,
+    account: env.SEPAY_ACCOUNT,
+    description,
     qrUrl: payable ? `https://qr.sepay.vn/img?${params}` : null,
   };
 }

@@ -7,6 +7,7 @@ import * as s from "../validators/account.js";
 const router = Router();
 
 router.get("/products/:slug/reviews", c.productReviews);
+router.get("/products/:slug/reviewable", requireAuth, c.reviewable);
 router.post("/reviews", requireAuth, validate(s.reviewSchema), c.createReview);
 
 router.get("/orders", requireAuth, c.listOrders);
